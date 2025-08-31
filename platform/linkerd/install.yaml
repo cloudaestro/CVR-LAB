@@ -1,0 +1,53 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: linkerd-install-notes
+  namespace: kube-system
+data:
+  install.md: |
+    # Linkerd Installation Notes
+    
+    ## Installation Commands
+    ```bash
+    # Install Linkerd CRDs
+    linkerd install --crds | kubectl apply -f -
+    
+    # Install Linkerd control plane
+    linkerd install | kubectl apply -f -
+    
+    # Verify installation
+    linkerd check
+    
+    # Install Linkerd Viz extension
+    linkerd viz install | kubectl apply -f -
+    ```
+    
+    ## Auto-injection Setup
+    The cvr-lab namespace is configured for automatic proxy injection.
+    
+    ## Validation Commands
+    ```bash
+    # Check mTLS status
+    linkerd edges -n cvr-lab
+    
+    # View proxy stats
+    linkerd stat -n cvr-lab
+    
+    # Check traffic split
+    linkerd routes -n cvr-lab
+    ```
+    
+    ## Accessing Linkerd Dashboard
+    ```bash
+    linkerd viz dashboard --port 50750
+    ```
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: cvr-lab
+  annotations:
+    linkerd.io/inject: enabled
+  labels:
+    name: cvr-lab
+    linkerd.io/inject: enabled

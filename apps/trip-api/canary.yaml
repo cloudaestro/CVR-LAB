@@ -1,0 +1,90 @@
+apiVersion: flagger.app/v1beta1
+kind: Canary
+metadata:
+  name: trip-api
+  namespace: cvr-lab
+spec:
+  targetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: trip-api
+  progressDeadlineSeconds: 300
+  service:
+    port: 8080
+    targetPort: 8080
+    portDiscovery: true
+  analysis:
+    interval: 30s
+    threshold: 5
+    maxWeight: 50
+    stepWeight: 10
+    metrics:
+    - name: request-success-rate
+      thresholdRange:
+        min: 99
+      interval: 1m
+    - name: request-duration
+      thresholdRange:
+        max: 500
+      interval: 1m
+    webhooks:
+    - name: load-test
+      url: http://flagger-loadtester.flagger-system/
+      timeout: 5s
+      metadata:
+        cmd: "hey -z 1m -q 10 -c 2 http://trip-api.cvr-lab:8080/trips"
+---
+apiVersion: flagger.app/v1beta1
+kind: MetricTemplate
+metadata:
+  name: linkerd-request-success-rate
+  namespace: cvr-lab
+spec:
+  provider:
+    type: prometheus
+    address: http://prometheus-server.monitoring:80
+  query: |
+    sum(
+      rate(
+        response_total{
+          namespace="{{ namespace }}",
+          deployment="{{ target }}",
+          classification!="failure",
+          direction="inbound"
+        }[{{ interval }}]
+      )
+    ) 
+    / 
+    sum(
+      rate(
+        response_total{
+          namespace="{{ namespace }}",
+          deployment="{{ target }}",
+          direction="inbound"
+        }[{{ interval }}]
+      )
+    ) 
+    * 100
+---
+apiVersion: flagger.app/v1beta1
+kind: MetricTemplate
+metadata:
+  name: linkerd-request-duration
+  namespace: cvr-lab
+spec:
+  provider:
+    type: prometheus
+    address: http://prometheus-server.monitoring:80
+  query: |
+    histogram_quantile(
+      0.95,
+      sum(
+        rate(
+          response_latency_ms_bucket{
+            namespace="{{ namespace }}",
+            deployment="{{ target }}",
+            direction="inbound"
+          }[{{ interval }}]
+        )
+      ) by (le)
+    )

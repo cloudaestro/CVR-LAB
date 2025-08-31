@@ -1,0 +1,165 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: otelcol-config
+  namespace: monitoring
+data:
+  config.yaml: |
+    receivers:
+      prometheus:
+        config:
+          scrape_configs:
+          - job_name: 'linkerd-controller'
+            kubernetes_sd_configs:
+            - role: pod
+              namespaces:
+                names: ['linkerd']
+            relabel_configs:
+            - source_labels: [__meta_kubernetes_pod_container_name]
+              action: keep
+              regex: destination
+            - source_labels: [__meta_kubernetes_pod_container_port_name]
+              action: keep
+              regex: admin-http
+            - source_labels: [__meta_kubernetes_pod_name]
+              action: replace
+              target_label: pod
+          
+          - job_name: 'linkerd-proxy'
+            kubernetes_sd_configs:
+            - role: pod
+            relabel_configs:
+            - source_labels: [__meta_kubernetes_pod_container_name]
+              action: keep
+              regex: linkerd-proxy
+            - source_labels: [__meta_kubernetes_pod_container_port_name]
+              action: keep
+              regex: linkerd-admin
+            - source_labels: [__meta_kubernetes_pod_name]
+              action: replace
+              target_label: pod
+          
+          - job_name: 'cvr-lab-apps'
+            kubernetes_sd_configs:
+            - role: pod
+              namespaces:
+                names: ['cvr-lab']
+            relabel_configs:
+            - source_labels: [__meta_kubernetes_pod_container_port_name]
+              action: keep
+              regex: http
+            - source_labels: [__meta_kubernetes_pod_name]
+              action: replace
+              target_label: pod
+
+    processors:
+      batch:
+        timeout: 1s
+        send_batch_size: 1000
+      
+      resource:
+        attributes:
+        - key: cluster
+          value: cvr-lab
+          action: insert
+
+    exporters:
+      prometheus:
+        endpoint: "0.0.0.0:8889"
+        namespace: "cvr_lab"
+        const_labels:
+          cluster: cvr-lab
+
+    service:
+      pipelines:
+        metrics:
+          receivers: [prometheus]
+          processors: [batch, resource]
+          exporters: [prometheus]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: otelcol
+  namespace: monitoring
+  labels:
+    app: otelcol
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: otelcol
+  template:
+    metadata:
+      labels:
+        app: otelcol
+      annotations:
+        linkerd.io/inject: enabled
+    spec:
+      serviceAccount: otelcol
+      containers:
+      - name: otelcol
+        image: otel/opentelemetry-collector-contrib:0.91.0
+        args:
+        - --config=/etc/otel-collector-config.yaml
+        ports:
+        - containerPort: 8889
+          name: prometheus
+        volumeMounts:
+        - name: config
+          mountPath: /etc/otel-collector-config.yaml
+          subPath: config.yaml
+        resources:
+          requests:
+            cpu: 100m
+            memory: 128Mi
+          limits:
+            cpu: 500m
+            memory: 512Mi
+      volumes:
+      - name: config
+        configMap:
+          name: otelcol-config
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: otelcol
+  namespace: monitoring
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: otelcol
+rules:
+- apiGroups: [""]
+  resources: ["pods", "nodes", "services", "endpoints"]
+  verbs: ["get", "list", "watch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: otelcol
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: otelcol
+subjects:
+- kind: ServiceAccount
+  name: otelcol
+  namespace: monitoring
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: otelcol
+  namespace: monitoring
+  labels:
+    app: otelcol
+spec:
+  selector:
+    app: otelcol
+  ports:
+  - port: 8889
+    targetPort: 8889
+    name: prometheus

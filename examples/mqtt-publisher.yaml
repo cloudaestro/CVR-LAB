@@ -1,0 +1,56 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: mqtt-publisher
+  namespace: cvr-lab
+spec:
+  template:
+    metadata:
+      labels:
+        app: mqtt-publisher
+    spec:
+      restartPolicy: OnFailure
+      containers:
+      - name: publisher
+        image: alpine:3.19
+        command: ["/bin/sh"]
+        args:
+        - -c
+        - |
+          apk add --no-cache mosquitto-clients curl
+          echo "Publishing test telemetry data..."
+          
+          for i in $(seq 1 10); do
+            TIMESTAMP=$(date -Iseconds)
+            LAT=$(awk -v min=40.7 -v max=40.8 'BEGIN{srand(); print min+rand()*(max-min)}')
+            LON=$(awk -v min=-74.1 -v max=-74.0 'BEGIN{srand(); print min+rand()*(max-min)}')
+            SPEED=$(awk -v min=25 -v max=65 'BEGIN{srand(); print int(min+rand()*(max-min))}')
+            BATTERY=$(awk -v min=20 -v max=100 'BEGIN{srand(); print int(min+rand()*(max-min))}')
+            
+            MESSAGE=$(cat <<EOF
+          {
+            "vehicle_id": "vehicle-00${i}",
+            "timestamp": "${TIMESTAMP}",
+            "location": {
+              "lat": ${LAT},
+              "lon": ${LON}
+            },
+            "speed": ${SPEED},
+            "battery": ${BATTERY}
+          }
+          EOF
+          )
+            
+            echo "Publishing: ${MESSAGE}"
+            echo "${MESSAGE}" | mosquitto_pub -h mosquitto -t vehicle/telemetry -s
+            sleep 2
+          done
+          
+          echo "✅ Published 10 test messages"
+        resources:
+          requests:
+            cpu: 50m
+            memory: 64Mi
+          limits:
+            cpu: 100m
+            memory: 128Mi

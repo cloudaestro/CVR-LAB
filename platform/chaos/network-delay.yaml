@@ -1,0 +1,36 @@
+apiVersion: chaos-mesh.org/v1alpha1
+kind: NetworkChaos
+metadata:
+  name: trip-api-network-delay
+  namespace: cvr-lab
+spec:
+  action: delay
+  mode: all
+  selector:
+    namespaces:
+    - cvr-lab
+    labelSelectors:
+      app: trip-api
+  delay:
+    latency: "200ms"
+    correlation: "100"
+    jitter: "50ms"
+  duration: "2m"
+---
+apiVersion: chaos-mesh.org/v1alpha1
+kind: NetworkChaos
+metadata:
+  name: trip-api-packet-loss
+  namespace: cvr-lab
+spec:
+  action: loss
+  mode: all
+  selector:
+    namespaces:
+    - cvr-lab
+    labelSelectors:
+      app: trip-api
+  loss:
+    loss: "5"
+    correlation: "100"
+  duration: "2m"
