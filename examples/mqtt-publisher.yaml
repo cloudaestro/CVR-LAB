@@ -46,7 +46,7 @@ spec:
             sleep 2
           done
           
-          echo "✅ Published 10 test messages"
+          echo "OK: Published 10 test messages"
         resources:
           requests:
             cpu: 50m
@@ -54,3 +54,4 @@ spec:
           limits:
             cpu: 100m
             memory: 128Mi
+

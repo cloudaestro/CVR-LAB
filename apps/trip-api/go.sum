@@ -2,5 +2,3 @@ github.com/klauspost/compress v1.17.4 h1:Ej5ixsIri7BrIjBkRZLTo6ghwrEtHFk7ijlczPW
 github.com/klauspost/compress v1.17.4/go.mod h1:/dCuZOvVtNoHsyb+cuJD3rbKHJA8m0m2T8jdDt5+rW0=
 github.com/pierrec/lz4/v4 v4.1.19 h1:tYLzONoeKlgmcKdIgJ7uyGksJoNnaxP+glfCCPPOhzA=
 github.com/pierrec/lz4/v4 v4.1.19/go.mod h1:gZWDp/Ze/IJXGXf23ltt2EXimqmTUXEy0GFuRQyBid4=
-github.com/segmentio/kafka-go v0.4.47 h1:IqziTEs/pPaXgmtWwLEhClyTx9pGmZGZXdSBhdSkgSw=
-github.com/segmentio/kafka-go v0.4.47/go.mod h1:HjF0Fg+/3eWp0c8J4eewtqObKa9R+Hm9H9vbwm0K8Dw=

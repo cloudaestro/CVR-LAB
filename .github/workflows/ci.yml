@@ -78,6 +78,7 @@ jobs:
           type=raw,value=latest,enable={{is_default_branch}}
 
     - name: Build and push Docker image
+      id: build
       uses: docker/build-push-action@v5
       with:
         context: apps/${{ matrix.service }}
@@ -131,6 +132,7 @@ jobs:
       if: always()
       with:
         sarif_file: 'trivy-iac-results.sarif'
+        category: iac
 
     - name: Scan Kubernetes manifests
       uses: aquasecurity/trivy-action@master
@@ -145,3 +147,4 @@ jobs:
       if: always()
       with:
         sarif_file: 'trivy-k8s-results.sarif'
+        category: k8s

@@ -2,15 +2,17 @@
 
 A complete local Kubernetes platform demonstrating enterprise reliability patterns for connected vehicle systems. Runs entirely on your laptop with no cloud dependencies.
 
-## 🚀 Quick Start (10 minutes)
+## Quick Start (10 minutes)
 
 ### Prerequisites
 - Docker Desktop running
-- [kind](https://kind.sigs.k8s.io/docs/user/quick-start/#installation)
-- [kubectl](https://kubernetes.io/docs/tasks/tools/)
-- [helm](https://helm.sh/docs/intro/install/)
-- [linkerd CLI](https://linkerd.io/getting-started/#step-1-install-the-cli)
-- [terraform](https://www.terraform.io/downloads)
+- kind
+- kubectl
+- helm
+- linkerd CLI
+- terraform
+
+Windows users: use Git Bash or WSL to run `make`.
 
 ### Demo Walkthrough
 
@@ -35,23 +37,23 @@ make chaos
 make dashboards
 ```
 
-## 🎯 What This Demonstrates
+## What This Demonstrates
 
 ### Core Platform Features
-- **Local Kubernetes**: kind cluster with local container registry
-- **Service Mesh**: Linkerd with automatic mTLS and traffic management
-- **Progressive Delivery**: Flagger canary deployments with success rate/latency gates
-- **Policy Enforcement**: OPA Gatekeeper preventing insecure configurations
-- **Chaos Engineering**: Chaos Mesh network experiments triggering rollbacks
-- **Observability**: OpenTelemetry → Prometheus → Grafana SLO dashboards
+- Local Kubernetes: kind cluster with local container registry
+- Service Mesh: Linkerd with automatic mTLS and traffic management
+- Progressive Delivery: Flagger canary deployments with success rate/latency gates
+- Policy Enforcement: OPA Gatekeeper preventing insecure configurations
+- Chaos Engineering: Chaos Mesh network experiments triggering rollbacks
+- Observability: OpenTelemetry + Prometheus + Grafana SLO dashboards
 
 ### Connected Vehicle Use Case
-- **MQTT Telemetry**: Eclipse Mosquitto receiving vehicle location/speed/battery data
-- **Stream Processing**: Redpanda (Kafka-compatible) for real-time data pipelines  
-- **API Services**: Go microservices aggregating trips from telemetry streams
-- **Cloud Integration**: LocalStack (S3/SQS/DynamoDB) managed by Terraform
+- MQTT Telemetry: Eclipse Mosquitto receiving vehicle location/speed/battery data
+- Stream Processing: Redpanda (Kafka-compatible) for real-time data pipelines
+- API Services: Go microservices aggregating trips from telemetry streams
+- Cloud Integration: LocalStack (S3/SQS/DynamoDB) managed by Terraform
 
-## 🔍 Key Demonstrations
+## Key Demonstrations
 
 ### 1. Zero-Trust Security
 ```bash
@@ -80,16 +82,16 @@ kubectl apply -f platform/chaos/network-delay.yaml
 # Watch Flagger detect issues and rollback
 ```
 
-## 📊 Monitoring Access
+## Monitoring Access
 
 After running `make dashboards`:
-- **Grafana**: http://localhost:3000 (admin/admin)
-- **Prometheus**: http://localhost:9090
-- **Redpanda Console**: http://localhost:8080
-- **Chaos Mesh**: http://localhost:30000
-- **Linkerd Viz**: `linkerd viz dashboard`
+- Grafana: http://localhost:3000 (admin/admin)
+- Prometheus: http://localhost:9090
+- Redpanda Console: http://localhost:8080
+- Chaos Mesh: http://localhost:30000
+- Linkerd Viz: `linkerd viz dashboard`
 
-## 🛠 Development
+## Development
 
 ### Building Applications
 ```bash
@@ -106,7 +108,7 @@ make build
 # Run unit tests
 make test
 
-# Test MQTT → Kafka flow
+# Test MQTT + Kafka flow
 kubectl logs -n cvr-lab -l app=telemetry-ingest -f
 
 # Test API endpoints
@@ -124,11 +126,11 @@ kubectl apply -f platform/chaos/packet-loss.yaml      # 5% packet loss
 kubectl delete networkchaos --all -n cvr-lab
 ```
 
-## 🔧 Troubleshooting
+## Troubleshooting
 
 ### Common Issues
 
-**Cluster creation fails**
+Cluster creation fails
 ```bash
 # Check Docker is running
 docker ps
@@ -137,7 +139,7 @@ docker ps
 make down && make up
 ```
 
-**Images not found**
+Images not found
 ```bash
 # Verify local registry
 docker ps | grep registry
@@ -146,7 +148,7 @@ docker ps | grep registry
 make build
 ```
 
-**Linkerd issues**
+Linkerd issues
 ```bash
 # Check installation
 linkerd check
@@ -155,7 +157,7 @@ linkerd check
 kubectl get pods -n cvr-lab -o wide
 ```
 
-**Policy violations**
+Policy violations
 ```bash
 # Check Gatekeeper status
 kubectl get constraints
@@ -176,7 +178,7 @@ kubectl logs -n flagger-system -l app.kubernetes.io/name=flagger
 kubectl logs -n chaos-mesh -l app.kubernetes.io/name=chaos-mesh
 ```
 
-## 🧹 Cleanup
+## Cleanup
 
 ```bash
 # Tear down everything
@@ -186,7 +188,7 @@ make down
 docker system prune -f
 ```
 
-## 📁 Repository Structure
+## Repository Structure
 
 ```
 .
@@ -198,24 +200,13 @@ docker system prune -f
 │  ├─ flagger/             # Progressive delivery
 │  ├─ gatekeeper/          # Policy enforcement
 │  ├─ chaos/               # Chaos engineering
-│  └─ otel/                # Observability collection
+│  ├─ otel/                # OpenTelemetry collector
+│  └─ *.values.yaml        # Helm chart values used by Makefile
 ├─ apps/
-│  ├─ telemetry-ingest/    # MQTT→Kafka bridge
+│  ├─ telemetry-ingest/    # MQTT -> Kafka bridge
 │  └─ trip-api/            # Trip aggregation API
-├─ ops/dashboards/         # Grafana dashboards
-├─ examples/               # Test data and policy violations
-└─ .github/workflows/      # CI with security scanning
+└─ examples/               # Demo jobs and policy examples
 ```
 
-## 🎓 Learning Outcomes
+Note: Helm charts are installed via `make platform-install` using `helm upgrade --install`. No HelmChart CRDs are required.
 
-By completing this lab, you'll understand:
-- Modern Kubernetes platform engineering patterns
-- Service mesh security and observability
-- Progressive delivery and canary analysis
-- Policy-as-code for compliance and security
-- Chaos engineering for resilience testing
-- End-to-end observability with OpenTelemetry
-- GitOps and secure CI/CD practices
-
-Perfect for platform engineers, SREs, and developers building reliable distributed systems for connected vehicles or IoT workloads.

@@ -1,0 +1,46 @@
+fullnameOverride: redpanda
+
+image:
+  tag: "v24.1.2"
+
+statefulset:
+  replicas: 1
+
+resources:
+  cpu:
+    cores: 0.5
+  memory:
+    container:
+      max: 1Gi
+
+storage:
+  persistentVolume:
+    enabled: false
+  tieredStorageConfig:
+    cloud_storage_enabled: false
+
+config:
+  cluster:
+    auto_create_topics_enabled: true
+    default_topic_partitions: 1
+    default_topic_replications: 1
+
+console:
+  enabled: true
+  config:
+    kafka:
+      brokers:
+        - redpanda:9092
+  service:
+    type: NodePort
+    nodePort: 30001
+
+external:
+  domain: ""
+
+service:
+  type: NodePort
+  ports:
+    kafka:
+      nodePort: 30002
+

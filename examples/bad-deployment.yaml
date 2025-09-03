@@ -17,10 +17,11 @@ spec:
     spec:
       containers:
       - name: bad-container
-        image: nginx:latest  # ❌ Uses :latest tag (not from allowed repos)
+        image: nginx:latest  # Uses :latest tag (not from allowed repos)
         ports:
         - containerPort: 80
-        # ❌ Missing resource requests/limits
-        # ❌ Missing security context (runs as root)
+        # Missing resource requests/limits
+        # Missing security context (runs as root)
         securityContext:
-          runAsUser: 0  # ❌ Runs as root
+          runAsUser: 0  # Runs as root
+

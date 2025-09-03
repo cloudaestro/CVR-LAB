@@ -1,4 +1,4 @@
-.PHONY: up down build test seed canary chaos dashboards clean lint scan help
+.PHONY: up down build test seed canary chaos dashboards clean lint scan help status check-deps registry-up cluster-up terraform-apply linkerd-install platform-install
 
 CLUSTER_NAME := cvr-lab
 NAMESPACE := cvr-lab
@@ -13,12 +13,12 @@ help: ## Show this help message
 
 check-deps: ## Check required dependencies
 	@echo "Checking dependencies..."
-	@which docker > /dev/null || (echo "❌ docker not found" && exit 1)
-	@which kind > /dev/null || (echo "❌ kind not found" && exit 1)
-	@which kubectl > /dev/null || (echo "❌ kubectl not found" && exit 1)
-	@which helm > /dev/null || (echo "❌ helm not found" && exit 1)
-	@which terraform > /dev/null || (echo "❌ terraform not found" && exit 1)
-	@echo "✅ All dependencies found"
+	@which docker > /dev/null || (echo "ERROR: docker not found" && exit 1)
+	@which kind > /dev/null || (echo "ERROR: kind not found" && exit 1)
+	@which kubectl > /dev/null || (echo "ERROR: kubectl not found" && exit 1)
+	@which helm > /dev/null || (echo "ERROR: helm not found" && exit 1)
+	@which terraform > /dev/null || (echo "ERROR: terraform not found" && exit 1)
+	@echo "OK: All dependencies found"
 
 registry-up: ## Start local container registry
 	@if ! docker ps | grep -q "registry:2"; then \
@@ -72,11 +72,26 @@ platform-install: ## Install platform components
 	@helm repo update
 	@kubectl apply -f platform/linkerd/
 	@kubectl wait --for=condition=Available --timeout=300s -n linkerd deployment/linkerd-destination
-	@kubectl apply -f platform/
+	@# Core services installed with Helm (no HelmChart CRDs required)
+	@helm upgrade --install redpanda redpanda/redpanda -n redpanda --create-namespace \
+		--version 5.8.8 -f platform/redpanda.values.yaml
+	@helm upgrade --install prometheus prometheus-community/prometheus -n monitoring --create-namespace \
+		--version 25.8.2 -f platform/monitoring.prometheus.values.yaml
+	@helm upgrade --install grafana grafana/grafana -n monitoring --create-namespace \
+		--version 7.3.7 -f platform/monitoring.grafana.values.yaml
+	@helm upgrade --install gatekeeper open-policy-agent/gatekeeper -n gatekeeper-system --create-namespace \
+		--version 3.15.1 -f platform/gatekeeper.values.yaml
+	@helm upgrade --install chaos-mesh chaos-mesh/chaos-mesh -n chaos-mesh --create-namespace \
+		--version 2.6.3 -f platform/chaos.values.yaml
+	@# K8s native manifests
+	@kubectl create namespace $(NAMESPACE) --dry-run=client -o yaml | kubectl apply -f -
+	@kubectl apply -f platform/mosquitto.yaml
+	@kubectl apply -f platform/otel/collector.yaml
 	@kubectl apply -f platform/flagger/loadtester.yaml
+	@kubectl apply -f platform/gatekeeper/constraints.yaml
 
 up: check-deps cluster-up terraform-apply linkerd-install platform-install ## Start entire lab environment
-	@echo "🚀 CVR-LAB is ready!"
+	@echo "CVR-LAB is ready!"
 	@echo "Next steps:"
 	@echo "  make seed     # Load test data"
 	@echo "  make canary   # Test progressive delivery"
@@ -87,15 +102,17 @@ down: ## Tear down entire lab environment
 	@kind delete cluster --name $(CLUSTER_NAME) || true
 	@docker stop localstack-cvr kind-registry || true
 	@docker rm localstack-cvr kind-registry || true
-	@echo "✅ CVR-LAB torn down"
+	@echo "OK: CVR-LAB torn down"
 
 build: ## Build all application images
 	@echo "Building telemetry-ingest..."
-	@cd apps/telemetry-ingest && docker build -t $(LOCAL_REGISTRY)/telemetry-ingest:latest .
+	@cd apps/telemetry-ingest && docker build -t $(LOCAL_REGISTRY)/telemetry-ingest:latest -t $(LOCAL_REGISTRY)/telemetry-ingest:v1 .
 	@docker push $(LOCAL_REGISTRY)/telemetry-ingest:latest
+	@docker push $(LOCAL_REGISTRY)/telemetry-ingest:v1
 	@echo "Building trip-api..."
-	@cd apps/trip-api && docker build -t $(LOCAL_REGISTRY)/trip-api:latest .
+	@cd apps/trip-api && docker build -t $(LOCAL_REGISTRY)/trip-api:latest -t $(LOCAL_REGISTRY)/trip-api:v1 .
 	@docker push $(LOCAL_REGISTRY)/trip-api:latest
+	@docker push $(LOCAL_REGISTRY)/trip-api:v1
 
 test: ## Run all tests
 	@echo "Running Go tests..."
@@ -118,7 +135,7 @@ seed: ## Seed system with test data
 	@kubectl apply -f examples/mqtt-publisher.yaml
 	@echo "Publishing test messages to MQTT..."
 	@kubectl wait --for=condition=Ready pod -l app=mqtt-publisher -n $(NAMESPACE) --timeout=60s
-	@echo "✅ Test data seeded"
+	@echo "OK: Test data seeded"
 
 canary: ## Demonstrate progressive delivery
 	@echo "Starting canary deployment..."
@@ -133,7 +150,7 @@ chaos: ## Run chaos experiments
 	@sleep 60
 	@echo "Cleaning up chaos experiment..."
 	@kubectl delete -f platform/chaos/network-delay.yaml
-	@echo "✅ Chaos experiment completed"
+	@echo "OK: Chaos experiment completed"
 
 dashboards: ## Access monitoring dashboards
 	@echo "Starting port forwards..."
@@ -141,7 +158,7 @@ dashboards: ## Access monitoring dashboards
 	@kubectl port-forward -n monitoring svc/prometheus-server 9090:80 &
 	@kubectl port-forward -n $(NAMESPACE) svc/redpanda-console 8080:8080 &
 	@echo ""
-	@echo "📊 Dashboards available:"
+	@echo "Dashboards available:"
 	@echo "  Grafana:        http://localhost:3000 (admin/admin)"
 	@echo "  Prometheus:     http://localhost:9090"
 	@echo "  Redpanda Console: http://localhost:8080"
@@ -164,3 +181,4 @@ status: ## Show cluster and application status
 	@echo ""
 	@echo "=== Canary Status ==="
 	@kubectl get canary -n $(NAMESPACE)
+

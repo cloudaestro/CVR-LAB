@@ -6,8 +6,6 @@ github.com/klauspost/compress v1.17.4 h1:Ej5ixsIri7BrIjBkRZLTo6ghwrEtHFk7ijlczPW
 github.com/klauspost/compress v1.17.4/go.mod h1:/dCuZOvVtNoHsyb+cuJD3rbKHJA8m0m2T8jdDt5+rW0=
 github.com/pierrec/lz4/v4 v4.1.19 h1:tYLzONoeKlgmcKdIgJ7uyGksJoNnaxP+glfCCPPOhzA=
 github.com/pierrec/lz4/v4 v4.1.19/go.mod h1:gZWDp/Ze/IJXGXf23ltt2EXimqmTUXEy0GFuRQyBid4=
-github.com/segmentio/kafka-go v0.4.47 h1:IqziTEs/pPaXgmtWwLEhClyTx9pGmZGZXdSBhdSkgSw=
-github.com/segmentio/kafka-go v0.4.47/go.mod h1:HjF0Fg+/3eWp0c8J4eewtqObKa9R+Hm9H9vbwm0K8Dw=
 golang.org/x/net v0.19.0 h1:zTwKpTd2XuCqf8huc7Fo2iSy+4RHPd10s4KzeTnVr1c=
 golang.org/x/net v0.19.0/go.mod h1:CfAk/cbD4CthTvqiEl8NpboMuiuOYsAr/7NOjZJtv1U=
 golang.org/x/sync v0.5.0 h1:60k92dhOjHxJkrqnwsfl8KuaHbn/5dl0lUPUklKo3qE=
